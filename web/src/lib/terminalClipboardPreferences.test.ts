@@ -9,7 +9,11 @@ import {
   type TerminalClipboardPreference,
 } from "./terminalClipboardPreferences";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+// Settings import re-lays the chat column on the style root, so it is mocked too.
+vi.mock("./host", () => ({
+  getOmnigentServerIdentity: vi.fn(),
+  getStyleRoot: () => document.documentElement,
+}));
 
 const KEY = 'omnigent:terminal-clipboard:v1:"server-a"';
 const OTHER_KEY = 'omnigent:terminal-clipboard:v1:"server-b"';

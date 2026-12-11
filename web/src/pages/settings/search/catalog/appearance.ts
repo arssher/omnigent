@@ -150,6 +150,27 @@ export const TRANSCRIPT_VIEW_DEFAULT_ENTRY = settingsEntry({
   choices: ["Chat", "Terminal"],
 });
 
+export const CHAT_WIDTH_ENTRY = settingsEntry({
+  id: "chat-width",
+  section: "appearance",
+  label: "Chat width",
+  description:
+    "Make room for wide code, tables and diagrams, counted in columns of code. Auto keeps the usual width; the others only widen the chat.",
+  keywords: ["width", "wide", "column", "layout", "code", "tables", "diagrams", "monitor"],
+  // As the radios name them.
+  choices: ["Auto", "100 columns", "120 columns", "160 columns", "Full width"],
+});
+
+export const CHAT_WIDEN_TEXT_ENTRY = settingsEntry({
+  id: "chat-widen-text",
+  section: "appearance",
+  label: "Widen text too",
+  description: "Let paragraphs use the wider chat as well. Otherwise they keep a readable width.",
+  keywords: ["width", "paragraphs", "prose", "line length", "text", "wide"],
+  // Shown only while Chat width is wider than Auto.
+  revealedBy: "chat-width",
+});
+
 export const HIDE_UNCONFIGURED_HARNESSES_ENTRY = settingsEntry({
   id: "hide-unconfigured-harnesses",
   section: "appearance",
@@ -278,6 +299,8 @@ export const APPEARANCE_SETTINGS = [
   CODE_FONT_WEIGHT_ENTRY,
   APPEARANCE_DATA_ENTRY,
   TRANSCRIPT_VIEW_DEFAULT_ENTRY,
+  CHAT_WIDTH_ENTRY,
+  CHAT_WIDEN_TEXT_ENTRY,
   HIDE_UNCONFIGURED_HARNESSES_ENTRY,
   PICKER_VISIBILITY_ENTRY,
   SHOW_FINAL_ANSWER_ENTRY,

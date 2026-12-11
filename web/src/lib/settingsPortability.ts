@@ -39,6 +39,11 @@ import {
 } from "./sessionWorkspaceState";
 import { notifyTerminalThemeChanged } from "./terminalThemePreferences";
 import {
+  CHAT_WIDEN_TEXT_STORAGE_KEY,
+  CHAT_WIDTH_STORAGE_KEY,
+  notifyChatWidthChanged,
+} from "./chatWidthPreferences";
+import {
   notifyWorkspaceTabPreferencesChanged,
   PINNED_WORKSPACE_TABS_STORAGE_KEY,
   readDefaultWorkspaceTab,
@@ -53,6 +58,8 @@ const EXPORTABLE_KEYS = [
   "omnigent:code-font-family",
   "omnigent:code-font-weight",
   CODE_BLOCK_WORD_WRAP_STORAGE_KEY,
+  CHAT_WIDTH_STORAGE_KEY,
+  CHAT_WIDEN_TEXT_STORAGE_KEY,
   "omnigent:terminal-theme",
   "omnigent:ui-theme-palette",
   "omnigent:custom-theme",
@@ -193,6 +200,7 @@ export function applyImportedSettings(imported: ExportedSettings): number {
   notifyProjectFolderPaginationChanged();
   notifyFoldAssistantNarrationChanged();
   notifyCodeBlockWordWrapChanged();
+  notifyChatWidthChanged();
   notifyPeerSessionMessageDisplayChanged();
   notifySessionRowQuickActionsChanged();
   notifyTerminalThemeChanged();

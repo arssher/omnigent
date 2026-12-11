@@ -145,6 +145,7 @@ import { codexAsyncQuestionReplyText } from "@/lib/codexAsyncQuestionReply";
 import { showToast } from "@/components/ui/toast";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useFoldAssistantNarration } from "@/lib/foldNarrationPreferences";
+import { useChatWidth } from "@/lib/chatWidthPreferences";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { isFeatureEnabled } from "@/lib/capabilities";
 import { usePeerSessionMessageDisplay } from "@/lib/peerSessionMessagePreferences";
@@ -276,6 +277,7 @@ export function collectBubbleMarkdown(items: RenderItem[]): string {
 const TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/;
 const DISPLAY_MATH_RE = /(^|\n)\s*(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/;
 const MERMAID_FENCE_RE = /^ {0,3}(?:`{3,}|~{3,})mermaid(?:\s|$)/im;
+const CODE_FENCE_RE = /^ {0,3}(?:`{3,}|~{3,})/m;
 
 function isMarkdownTableRow(line: string): boolean {
   return line.trim().includes("|");
@@ -302,6 +304,10 @@ export function containsDisplayMath(items: RenderItem[]): boolean {
 
 export function containsMermaidDiagram(items: RenderItem[]): boolean {
   return items.some((item) => item.kind === "text" && MERMAID_FENCE_RE.test(item.text));
+}
+
+export function containsCodeBlock(items: RenderItem[]): boolean {
+  return items.some((item) => item.kind === "text" && CODE_FENCE_RE.test(item.text));
 }
 
 /**
@@ -1794,6 +1800,7 @@ function AssistantBubble({
   const { isLinkCopied, handleCopyLink } = useCopyMessageLink(bubble.responseId);
   const flashing = useChatStore((s) => s.flashItemId === bubble.responseId);
   const foldNarration = useFoldAssistantNarration();
+  const chatWidth = useChatWidth();
   const workflowsEnabled = isFeatureEnabled(useServerInfo(), "workflows");
   // null outside AppShell's provider (isolated tests) → hide the action.
   const forkDialog = useForkDialog();
@@ -1868,11 +1875,13 @@ function AssistantBubble({
 
   // Elicitation cards want full chat-column width to match the composer.
   const hasElicitation = bubble.items.some((it) => it.kind === "elicitation");
+  // A widened column is room for code, so code blocks then use it too.
   const isWide =
     hasElicitation ||
     containsMarkdownTable(bubble.items) ||
     containsDisplayMath(bubble.items) ||
-    containsMermaidDiagram(bubble.items);
+    containsMermaidDiagram(bubble.items) ||
+    (chatWidth !== "auto" && containsCodeBlock(bubble.items));
   // An error banner's dashed rule spans the full chat column.
   const hasError = bubble.items.some((it) => it.kind === "error");
   // A bubble carrying an error but no prose stands alone as a thread-level

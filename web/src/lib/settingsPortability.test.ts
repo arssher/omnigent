@@ -1,6 +1,12 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CODE_BLOCK_WORD_WRAP_STORAGE_KEY, useCodeBlockWordWrap } from "./codeWrapPreferences";
+import {
+  CHAT_WIDEN_TEXT_STORAGE_KEY,
+  CHAT_WIDTH_STORAGE_KEY,
+  useChatWidth,
+  writeChatWidth,
+} from "./chatWidthPreferences";
 import { COMPOSER_SEND_SHORTCUT_STORAGE_KEY } from "./composerSendShortcutPreferences";
 import {
   FOLD_ASSISTANT_NARRATION_STORAGE_KEY,
@@ -132,6 +138,8 @@ describe.each([
   ["composer shortcut", COMPOSER_SEND_SHORTCUT_STORAGE_KEY, "true"],
   ["final-answer fold", FOLD_ASSISTANT_NARRATION_STORAGE_KEY, "true"],
   ["code block word wrap", CODE_BLOCK_WORD_WRAP_STORAGE_KEY, "false"],
+  ["chat width", CHAT_WIDTH_STORAGE_KEY, "120"],
+  ["widen chat text", CHAT_WIDEN_TEXT_STORAGE_KEY, "true"],
 ])("%s portability", (_label, storageKey, storedValue) => {
   it("exports, imports, and clears the device-local preference", () => {
     localStorage.setItem(storageKey, storedValue);
@@ -159,6 +167,20 @@ it("updates a mounted final-answer fold reader on import", () => {
     });
   });
   expect(result.current).toBe(true);
+});
+
+it("re-lays the chat column on import", () => {
+  const { result } = renderHook(() => useChatWidth());
+  expect(result.current).toBe("auto");
+
+  act(() => {
+    applyImportedSettings({ version: 1, settings: { [CHAT_WIDTH_STORAGE_KEY]: "160" } });
+  });
+  expect(result.current).toBe("160");
+  expect(document.documentElement.getAttribute("data-chat-width")).toBe("160");
+
+  act(() => writeChatWidth("auto"));
+  expect(document.documentElement.hasAttribute("data-chat-width")).toBe(false);
 });
 
 it("updates mounted code blocks' word wrap on import", () => {

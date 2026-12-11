@@ -126,6 +126,8 @@ import {
 } from "@/pages/settings/search/catalog/general";
 import {
   APPEARANCE_DATA_ENTRY,
+  CHAT_WIDEN_TEXT_ENTRY,
+  CHAT_WIDTH_ENTRY,
   CODE_FONT_FAMILY_ENTRY,
   CODE_FONT_SIZE_ENTRY,
   CODE_FONT_WEIGHT_ENTRY,
@@ -266,6 +268,17 @@ import {
   DEFAULT_CODE_BLOCK_WORD_WRAP,
   writeCodeBlockWordWrap,
 } from "@/lib/codeWrapPreferences";
+import {
+  CHAT_WIDEN_TEXT_STORAGE_KEY,
+  CHAT_WIDTH_STORAGE_KEY,
+  DEFAULT_CHAT_WIDEN_TEXT,
+  DEFAULT_CHAT_WIDTH,
+  useChatWidenText,
+  useChatWidth,
+  writeChatWidenText,
+  writeChatWidth,
+  type ChatWidth,
+} from "@/lib/chatWidthPreferences";
 import {
   TERMINAL_THEME_DEFAULT,
   writeTerminalThemeMode,
@@ -805,6 +818,66 @@ function TranscriptViewDefaultControl() {
   );
 }
 
+const chatWidthCards: { value: ChatWidth; label: string }[] = [
+  { value: "auto", label: "Auto" },
+  { value: "100", label: "100 columns" },
+  { value: "120", label: "120 columns" },
+  { value: "160", label: "160 columns" },
+  { value: "full", label: "Full width" },
+];
+
+/** Opt-in room for wide code, tables and diagrams; paragraphs follow only on request. */
+function ChatWidthControl() {
+  const width = useChatWidth();
+  const widenText = useChatWidenText();
+  return (
+    <>
+      <SettingsItem entry={CHAT_WIDTH_ENTRY}>
+        <ThemeSubsection
+          labelId={settingsLabelId(CHAT_WIDTH_ENTRY)}
+          descriptionId={settingsDescriptionId(CHAT_WIDTH_ENTRY)}
+          title="Chat width"
+          helper="Make room for wide code, tables and diagrams, counted in columns of code. Auto keeps the usual width; the others only widen the chat."
+        >
+          <SettingsOwner entry={CHAT_WIDTH_ENTRY}>
+            <CardRadioGroup<ChatWidth>
+              compact
+              labelledBy={settingsLabelId(CHAT_WIDTH_ENTRY)}
+              value={width}
+              onSelect={writeChatWidth}
+              componentId="settings.appearance.chat_width"
+              className="flex flex-wrap gap-2"
+              items={chatWidthCards.map((card) => ({
+                value: card.value,
+                testId: `chat-width-${card.value}`,
+                body: <span className="text-ui font-normal md:font-medium">{card.label}</span>,
+              }))}
+            />
+          </SettingsOwner>
+        </ThemeSubsection>
+      </SettingsItem>
+      {width !== DEFAULT_CHAT_WIDTH && (
+        <div className="mt-4 border-t border-border pt-4">
+          <SettingsItem
+            entry={CHAT_WIDEN_TEXT_ENTRY}
+            className="flex items-start justify-between gap-6"
+          >
+            <SettingsEntryLabel entry={CHAT_WIDEN_TEXT_ENTRY} />
+            <Switch
+              {...settingsControlProps(CHAT_WIDEN_TEXT_ENTRY)}
+              checked={widenText}
+              onCheckedChange={writeChatWidenText}
+              data-testid="chat-widen-text-toggle"
+              className="mt-0.5 shrink-0"
+              componentId="settings.appearance.chat_widen_text"
+            />
+          </SettingsItem>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * Default open/collapsed state for the right Workspace rail on brand-new chats.
  * Only applies when a session has no saved per-chat open state — existing
@@ -1338,6 +1411,8 @@ function AppearanceSection() {
     writeCodeFontFamily(CODE_FONT_FAMILY_DEFAULT);
     writeCodeFontWeight(CODE_FONT_WEIGHT_DEFAULT);
     writeCodeBlockWordWrap(DEFAULT_CODE_BLOCK_WORD_WRAP);
+    writeChatWidth(DEFAULT_CHAT_WIDTH);
+    writeChatWidenText(DEFAULT_CHAT_WIDEN_TEXT);
 
     // Remove the persisted keys so this device has no appearance overrides at
     // all. Some write helpers already remove the key for the default value;
@@ -1352,6 +1427,8 @@ function AppearanceSection() {
           "omnigent:code-font-family",
           "omnigent:code-font-weight",
           CODE_BLOCK_WORD_WRAP_STORAGE_KEY,
+          CHAT_WIDTH_STORAGE_KEY,
+          CHAT_WIDEN_TEXT_STORAGE_KEY,
           "omnigent:terminal-theme",
           "omnigent:ui-theme-palette",
           "omnigent:custom-theme",
@@ -1430,6 +1507,9 @@ function AppearanceSection() {
 
           <SettingsGroup title="Chat defaults" testId="settings-group-chat">
             <TranscriptViewDefaultControl />
+            <div className="mt-4 border-t border-border pt-4">
+              <ChatWidthControl />
+            </div>
             <div className="mt-4 border-t border-border pt-4">
               <HideUnconfiguredHarnessesControl />
             </div>
