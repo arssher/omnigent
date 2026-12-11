@@ -55,6 +55,7 @@ import {
   readUiFontFamily,
 } from "./lib/uiFontPreferences";
 import { applyThemePalette, readThemePalette } from "./lib/themePalette";
+import { applyChatWidth } from "./lib/chatWidthPreferences";
 import { applyCustomTheme, readCustomTheme } from "./lib/customTheme";
 import {
   type RoutingApi,
@@ -202,6 +203,7 @@ function OmnigentProviders({
       applyMobileAppTargetAttribute();
       applyStoredUiFontSize();
       applyUiFontFamily(readUiFontFamily());
+      applyChatWidth();
       applyThemePalette(readThemePalette());
       applyCustomTheme(readCustomTheme());
     }

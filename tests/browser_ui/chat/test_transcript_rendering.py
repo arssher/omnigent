@@ -345,6 +345,76 @@ def test_code_block_wrap_toggle_controls_horizontal_overflow(
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+_RULER = "".join(str(index % 10) for index in range(1, 161))
+_WIDTH_REPLY = (
+    "A paragraph long enough to wrap a few times, so it shows the text measure. " * 6
+    + f"\n\n```text\nshort\n{_RULER[:100]}\n{_RULER[:120]}\n{_RULER[:160]}\n```\n"
+)
+# Each code row's height, the transcript column's content width, and the paragraph's width.
+_WIDTH_LAYOUT = """() => {
+    const column = getComputedStyle(document.querySelector('.chat-conversation-content'));
+    return {
+        rows: [...document.querySelectorAll('[data-streamdown="code-block-body"] code > span')]
+            .map(row => Math.round(row.getBoundingClientRect().height)),
+        column: parseFloat(column.width) - parseFloat(column.paddingLeft)
+            - parseFloat(column.paddingRight),
+        paragraph: document.querySelector('[data-role="assistant"] p')
+            .getBoundingClientRect().width,
+    };
+}"""
+
+
+@pytest.mark.parametrize(
+    ("viewport_width", "chat_width", "interface_px"),
+    [(2400, "120", 14), (2400, "120", 18), (3440, "full", 14)],
+    ids=["120-columns", "120-columns-large-text", "full-width-ultrawide"],
+)
+def test_chat_width_fits_code_columns_and_widens_text_on_request(
+    page: Page,
+    chat_session_contract: ChatSessionContract,
+    viewport_width: int,
+    chat_width: str,
+    interface_px: int,
+) -> None:
+    """Chat width makes room for N code columns; paragraphs follow only with Widen text too."""
+    chat = chat_session_contract
+    _seed_assistant_message(chat, _WIDTH_REPLY)
+    page.set_viewport_size({"width": viewport_width, "height": 900})
+    page.goto(chat.url)
+
+    def layout(width: str, widen_text: bool) -> dict:
+        page.evaluate(
+            """([px, width, widen]) => {
+                localStorage.setItem('omnigent:ui-font-size', String(px));
+                localStorage.setItem('omnigent:chat-width', width);
+                localStorage.setItem('omnigent:chat-widen-text', String(widen));
+            }""",
+            [interface_px, width, widen_text],
+        )
+        page.reload()
+        expect(page.locator(_CODE_BODY).first).to_be_visible(timeout=20_000)
+        page.evaluate("document.fonts.ready.then(() => true)")
+        return page.evaluate(_WIDTH_LAYOUT)
+
+    auto = layout("auto", widen_text=False)
+    # The text toggle does nothing at Auto, so the default stays as it was.
+    assert layout("auto", widen_text=True) == auto
+
+    # Rows after "short" hold 100, 120 and 160 columns; each that fits takes one line.
+    single_row = auto["rows"][0]
+    fitting = {"120": 2, "full": 3}[chat_width]
+    wide = layout(chat_width, widen_text=False)
+    assert wide["rows"][1 : 1 + fitting] == [single_row] * fitting
+    assert all(row > single_row for row in wide["rows"][1 + fitting :])
+    assert wide["column"] > auto["column"]
+    assert wide["paragraph"] == auto["paragraph"]
+
+    wide_text = layout(chat_width, widen_text=True)
+    assert wide_text["rows"] == wide["rows"]
+    assert wide_text["paragraph"] > auto["paragraph"]
+    assert wide_text["column"] - wide_text["paragraph"] < 32
+
+
 def test_code_block_highlights_against_the_built_bundle(
     page: Page,
     chat_session_contract: ChatSessionContract,

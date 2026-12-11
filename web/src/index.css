@@ -2579,6 +2579,44 @@ body {
   }
 }
 
+/* The Chat width setting (lib/chatWidthPreferences.ts) asks the column to fit
+ * N columns of chat code: its body is 0.875em of message text, and monospace
+ * faces advance 0.6em. The inset covers the code block's frame and gutter. */
+:root {
+  --chat-code-column: calc(var(--text-ui) * 0.875 * 0.6);
+  --chat-code-block-inset: 5.75rem;
+}
+:root[data-chat-width="100"] {
+  --chat-column-min-width: calc(100 * var(--chat-code-column) + var(--chat-code-block-inset));
+}
+:root[data-chat-width="120"] {
+  --chat-column-min-width: calc(120 * var(--chat-code-column) + var(--chat-code-block-inset));
+}
+:root[data-chat-width="160"] {
+  --chat-column-min-width: calc(160 * var(--chat-code-column) + var(--chat-code-block-inset));
+}
+:root[data-chat-width="full"] {
+  --chat-column-min-width: 100vw;
+}
+
+/* "Widen text too": paragraphs follow the widened column. */
+:root[data-chat-widen-text] .is-assistant {
+  --chat-prose-width: 100%;
+}
+
+/* Otherwise text keeps the width Auto gives it: no wider than Auto's column, and
+ * 120ch only where Auto's own column can reach 64rem, past 2560px (chatLayout.ts). */
+:root[data-chat-width]:not([data-chat-widen-text]) .is-assistant {
+  --chat-prose-width: min(80ch, var(--chat-column-auto-width, 100%));
+}
+@media (width >= 2561px) {
+  @container chat-column (min-width: 64rem) {
+    :root[data-chat-width]:not([data-chat-widen-text]) .is-assistant {
+      --chat-prose-width: min(120ch, var(--chat-column-auto-width, 100%));
+    }
+  }
+}
+
 /* Prose shares one limit in ordinary replies and replies with wide content. */
 .chat-markdown > :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6) {
   max-width: var(--chat-prose-width, 80ch);

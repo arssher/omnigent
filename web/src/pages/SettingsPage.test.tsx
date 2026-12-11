@@ -47,6 +47,12 @@ import {
   writeCodeBlockWordWrap,
 } from "@/lib/codeWrapPreferences";
 import {
+  CHAT_WIDEN_TEXT_STORAGE_KEY,
+  CHAT_WIDTH_STORAGE_KEY,
+  writeChatWidenText,
+  writeChatWidth,
+} from "@/lib/chatWidthPreferences";
+import {
   readTerminalClipboardPreference,
   writeTerminalClipboardPreference,
 } from "@/lib/terminalClipboardPreferences";
@@ -424,6 +430,8 @@ afterEach(() => {
   // selected in one test doesn't leak into the next.
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-custom-translucent-sidebar");
+  writeChatWidth("auto");
+  writeChatWidenText(false);
   for (const property of Array.from(document.documentElement.style)) {
     if (property.startsWith("--custom-")) document.documentElement.style.removeProperty(property);
   }
@@ -1604,6 +1612,31 @@ describe("SettingsPage", () => {
     expect(localStorage.getItem("omnigent:ui-font-family")).toBeNull();
   });
 
+  it("widens the chat on request and offers wider text only then", () => {
+    renderPage("/settings/appearance");
+    expect(screen.getByTestId("chat-width-auto")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("chat-widen-text-toggle")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-chat-width")).toBe(false);
+
+    fireEvent.click(screen.getByTestId("chat-width-120"));
+    expect(screen.getByTestId("chat-width-120")).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem(CHAT_WIDTH_STORAGE_KEY)).toBe("120");
+    expect(document.documentElement.getAttribute("data-chat-width")).toBe("120");
+
+    const widenText = screen.getByTestId("chat-widen-text-toggle");
+    expect(widenText).toHaveAttribute("aria-checked", "false");
+    fireEvent.click(widenText);
+    expect(widenText).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem(CHAT_WIDEN_TEXT_STORAGE_KEY)).toBe("true");
+    expect(document.documentElement.hasAttribute("data-chat-widen-text")).toBe(true);
+
+    fireEvent.click(screen.getByTestId("chat-width-auto"));
+    expect(localStorage.getItem(CHAT_WIDTH_STORAGE_KEY)).toBeNull();
+    expect(screen.queryByTestId("chat-widen-text-toggle")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-chat-width")).toBe(false);
+    expect(document.documentElement.hasAttribute("data-chat-widen-text")).toBe(false);
+  });
+
   it("resets every appearance preference back to product defaults", () => {
     localStorage.clear();
     renderPage("/settings/appearance");
@@ -1626,6 +1659,8 @@ describe("SettingsPage", () => {
     });
     fireEvent.click(screen.getByTestId("project-folder-collapse-toggle"));
     fireEvent.click(screen.getByTestId("session-row-quick-actions-toggle"));
+    fireEvent.click(screen.getByTestId("chat-width-160"));
+    fireEvent.click(screen.getByTestId("chat-widen-text-toggle"));
     const folderPagination = renderHook(() => [
       useProjectFolderCollapse(),
       useProjectFolderPageSize(),
@@ -1687,6 +1722,13 @@ describe("SettingsPage", () => {
     expect(localStorage.getItem("omnigent:code-font-weight")).toBeNull();
     expect(localStorage.getItem(CODE_BLOCK_WORD_WRAP_STORAGE_KEY)).toBeNull();
     expect(codeWrap.result.current).toBe(true);
+
+    // The chat is back to its usual width, and the text toggle with it.
+    expect(screen.getByTestId("chat-width-auto")).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByTestId("chat-widen-text-toggle")).toBeNull();
+    expect(localStorage.getItem(CHAT_WIDTH_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(CHAT_WIDEN_TEXT_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.hasAttribute("data-chat-width")).toBe(false);
 
     // Color theme is back to Omnigent.
     expect((screen.getByTestId("color-theme-select") as HTMLSelectElement).value).toBe("omni");

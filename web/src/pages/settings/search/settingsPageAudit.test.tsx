@@ -6,6 +6,7 @@
 import { writeRetentionDays } from "@/lib/retentionPreferences";
 import { EmbeddedProvider } from "@/lib/embedded";
 import { writeThemePalette } from "@/lib/themePalette";
+import { writeChatWidth } from "@/lib/chatWidthPreferences";
 import { PROJECT_LABEL_KEY } from "@/lib/sessionListCache";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -1108,6 +1109,15 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
         witness: { label: "Background tint hue" },
       },
     ],
+  },
+  {
+    section: "appearance",
+    hides: APPEARANCE_HIDES,
+    scenario: "web › widened chat",
+    // "Widen text too" shows only while Chat width is wider than Auto.
+    setup: () => writeChatWidth("120"),
+    ready: ["Widen text too"],
+    states: { "project-folder-pagination": ["collapsed"] },
   },
   {
     section: "appearance",

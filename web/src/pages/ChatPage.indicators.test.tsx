@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { useChatStore } from "@/store/chatStore";
 import { conversationRegistry } from "@/store/conversationRegistry";
 import { WorkingIndicatorRow } from "@/components/chat/chatBubbleParts";
@@ -12,6 +12,7 @@ import type { ElicitationBlock } from "@/lib/blocks";
 import type { Bubble } from "@/lib/renderItems";
 import type { SessionLiveness } from "@/hooks/useSessionLiveness";
 import { BubbleView, WorkingIndicator } from "./ChatPage";
+import { writeChatWidth } from "@/lib/chatWidthPreferences";
 import {
   ConnectionIndicator,
   RunnerStartingIndicator,
@@ -485,6 +486,21 @@ describe("BubbleView dispatch", () => {
   it("uses full-width layout for assistant display math", () => {
     render(<BubbleView bubble={assistantText(String.raw`$$d = \sqrt{x^2 + y^2}$$`)} />);
 
+    const bubble = screen.getByTestId("message-bubble");
+    expect(bubble).toHaveClass("max-w-full");
+    expect(bubble.firstElementChild).toHaveClass("w-full");
+  });
+
+  it("gives a code block the full column only once the chat is widened", () => {
+    // WHY: a widened column is room for long code lines; at Auto the reply keeps the prose width.
+    const reply = assistantText("Here it is:\n\n```text\n+--------+\n| box    |\n+--------+\n```");
+    render(<BubbleView bubble={reply} />);
+    expect(screen.getByTestId("message-bubble")).toHaveClass("max-w-[var(--chat-prose-width)]");
+    cleanup();
+
+    writeChatWidth("120");
+    onTestFinished(() => writeChatWidth("auto"));
+    render(<BubbleView bubble={reply} />);
     const bubble = screen.getByTestId("message-bubble");
     expect(bubble).toHaveClass("max-w-full");
     expect(bubble.firstElementChild).toHaveClass("w-full");
